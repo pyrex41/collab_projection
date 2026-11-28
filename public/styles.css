@@ -1,0 +1,49 @@
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --panel-border: #334155;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --warn: #eab308;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+.topbar { height: 48px; background: var(--panel); border-bottom: 1px solid var(--panel-border); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 10px; }
+.brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #1d4ed8; color: #dbeafe; font-weight: 600; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+.status-connected { background: var(--ok); }
+.status-offline { background: var(--danger); }
+.status-reconnecting { background: var(--warn); }
+.toolbar, .presence { display: flex; align-items: center; gap: 6px; }
+button { background: #334155; color: var(--text); border: 1px solid #475569; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+button:hover { background: #475569; }
+button.active, button.primary { background: var(--accent); border-color: var(--accent); }
+button.primary:hover { background: var(--accent-hover); }
+.workspace { display: grid; grid-template-columns: 230px 1fr 270px; height: calc(100vh - 48px - 52px); }
+.sidebar { background: var(--panel); border-right: 1px solid var(--panel-border); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.inspector { background: var(--panel); border-left: 1px solid var(--panel-border); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.canvas-wrap { position: relative; background: #f8fafc; overflow: hidden; }
+#canvas { width: 100%; height: 100%; display: block; cursor: default; }
+.ai-bar { height: 52px; background: var(--panel); border-top: 1px solid var(--panel-border); display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.ai-bar input { flex: 1; background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+.ai-feedback { font-size: 12px; color: #93c5fd; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layer-item { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-radius: 5px; font-size: 12px; cursor: pointer; background: #0f172a; margin-bottom: 4px; border: 1px solid transparent; }
+.layer-item.selected { border-color: var(--accent); background: #1e3a8a; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+.field input, .field select { background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 4px; padding: 4px 6px; font-size: 12px; width: 100%; }
+.palette { display: flex; gap: 5px; flex-wrap: wrap; }
+.swatch { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); cursor: pointer; }
+.avatar { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.82); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 20px; width: 340px; display: flex; flex-direction: column; gap: 10px; }
+.modal h2 { margin: 0 0 4px; font-size: 18px; }
+.modal input { background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 6px; padding: 8px; font-size: 13px; }
+.hidden { display: none !important; }
+.comment-card, .version-card { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 12px; margin-bottom: 6px; }

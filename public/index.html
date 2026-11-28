@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CollabCanvas — Semantic Futamura Projection</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>CollabCanvas</span>
+      <span class="badge" id="wasm-badge">WASM Loading...</span>
+      <span style="font-size:12px;color:#cbd5e1;" id="conn-status">
+        <span class="status-dot status-offline"></span>Disconnected
+      </span>
+    </div>
+    <div class="toolbar">
+      <button id="tool-select" class="active" title="Select (V)">Select</button>
+      <button id="tool-pan" title="Pan (Space)">Pan</button>
+      <button id="tool-rect">Rect</button>
+      <button id="tool-circle">Circle</button>
+      <button id="tool-line">Line</button>
+      <button id="tool-text">Text</button>
+      <button id="tool-comment">Comment</button>
+      <button id="btn-undo" title="Cmd+Z">Undo</button>
+      <button id="btn-redo" title="Cmd+Shift+Z">Redo</button>
+      <button id="btn-snap" title="Snap to 20px grid (WASM)">Snap: ON</button>
+      <button id="btn-export-png">PNG</button>
+      <button id="btn-export-svg">SVG</button>
+    </div>
+    <div class="presence" id="presence-bar"></div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Layers (<span id="layer-count">0</span>)</div>
+        <div id="layers-list"></div>
+      </div>
+      <div>
+        <div class="section-title">Version History</div>
+        <div class="row" style="margin-bottom:6px;">
+          <input id="version-label" placeholder="Snapshot name" style="flex:1;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px 6px;font-size:12px;" />
+          <button id="btn-save-version">Save</button>
+        </div>
+        <div id="versions-list"></div>
+      </div>
+      <div>
+        <div class="section-title">Comments</div>
+        <div id="comments-list"></div>
+      </div>
+    </aside>
+
+    <section class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </section>
+
+    <aside class="inspector">
+      <div>
+        <div class="section-title">Selection & Transforms</div>
+        <div id="last-editor-info" style="font-size:11px;color:#93c5fd;margin-bottom:6px;"></div>
+        <div class="row">
+          <label class="field" style="width:47%">X <input id="prop-x" type="number" /></label>
+          <label class="field" style="width:47%">Y <input id="prop-y" type="number" /></label>
+          <label class="field" style="width:47%">W <input id="prop-w" type="number" /></label>
+          <label class="field" style="width:47%">H <input id="prop-h" type="number" /></label>
+          <label class="field" style="width:47%">Rot° <input id="prop-rot" type="number" /></label>
+          <label class="field" style="width:47%">Font <input id="prop-font" type="number" /></label>
+        </div>
+        <label class="field" style="margin-top:6px;">Text / Label <input id="prop-text" type="text" /></label>
+      </div>
+
+      <div>
+        <div class="section-title">Color & Palette</div>
+        <div class="row" style="margin-bottom:6px;">
+          <input id="prop-color" type="color" value="#3b82f6" />
+          <button id="btn-bold">Bold</button>
+          <button id="btn-group">Group</button>
+          <button id="btn-ungroup">Ungroup</button>
+        </div>
+        <div class="palette" id="color-palette"></div>
+      </div>
+
+      <div>
+        <div class="section-title">WASM Alignment & Z-Order</div>
+        <div class="row">
+          <button data-align="left">Left</button>
+          <button data-align="centerx">Center X</button>
+          <button data-align="right">Right</button>
+          <button data-align="top">Top</button>
+          <button data-align="centery">Center Y</button>
+          <button data-align="bottom">Bottom</button>
+          <button id="btn-front">Front</button>
+          <button id="btn-back">Back</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">WASM Auto-Layout</div>
+        <div class="row">
+          <button id="btn-autolayout-row">Row</button>
+          <button id="btn-autolayout-col">Column</button>
+          <button id="btn-duplicate">Duplicate</button>
+          <button id="btn-delete" style="background:#991b1b;border-color:#b91c1c;">Delete</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="ai-bar">
+    <span class="badge">AI Agent</span>
+    <input id="ai-input" placeholder='Try: "Create a login form", "Create a grid of 3x3 squares", "Create a red circle at position 100, 200"' />
+    <button id="ai-send" class="primary">Run AI</button>
+    <span class="ai-feedback" id="ai-feedback"></span>
+  </footer>
+
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal">
+      <h2>Sign in to CollabCanvas</h2>
+      <div style="font-size:12px;color:#94a3b8;">Multiplayer sync & layout powered by Futamura-specialized Shen WASM.</div>
+      <input id="auth-username" placeholder="Username (e.g. alice)" />
+      <input id="auth-password" type="password" placeholder="Password (min 4 chars)" />
+      <input id="auth-display" placeholder="Display name (for registration)" />
+      <div id="auth-error" style="color:#f87171;font-size:12px;"></div>
+      <div class="row">
+        <button id="btn-login" class="primary" style="flex:1;">Log In</button>
+        <button id="btn-register" style="flex:1;">Register</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

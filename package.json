@@ -1,0 +1,16 @@
+{
+  "name": "collab-projection",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "CollabCanvas built via Semantic Futamura Projection (Shen -> import-free WASM) with Prolog declarative backpressure",
+  "scripts": {
+    "start": "node server/index.js",
+    "verify:sync": "nix develop /Users/reuben/projects/semantic-co-design -c python3 spec/sync_kernel/check.py",
+    "verify:canvas": "nix develop /Users/reuben/projects/semantic-co-design -c python3 spec/canvas_engine/check.py",
+    "verify:e2e": "node tests/verify_all.mjs",
+    "backpressure": "python3 scripts/backpressure.py"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

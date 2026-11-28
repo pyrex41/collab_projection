@@ -1,0 +1,8 @@
+{
+  "sync_kernel_compiled_wasm": true,
+  "sync_kernel_refinement_verified": true,
+  "sync_kernel_invariants_verified": true,
+  "sync_kernel_maude_verified": true,
+  "sync_kernel_hegel_verified": true,
+  "sync_kernel_mutants_killed": true
+}

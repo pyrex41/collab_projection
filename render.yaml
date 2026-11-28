@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: collab-projection
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
