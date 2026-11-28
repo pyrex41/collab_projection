@@ -21,7 +21,11 @@
   State [grid StartX StartY Index Cols Gap W H] ->
     [State [(ce.grid StartX StartY Index Cols Gap W H)]]
   State [disjoint X1 Y1 W1 H1 X2 Y2 W2 H2] ->
-    [State [(ce.disjoint X1 Y1 W1 H1 X2 Y2 W2 H2)]])
+    [State [(ce.disjoint X1 Y1 W1 H1 X2 Y2 W2 H2)]]
+  State [cull VX VY VW VH X Y W H] ->
+    [State [(ce.cull VX VY VW VH X Y W H)]]
+  State [translate X Y DX DY Grid] ->
+    [State [(ce.translate X Y DX DY Grid)]])
 
 \\ ---- 1. O(1) Per-Object LWW + Tombstone Conflict Resolver ----
 \\ Matches sync_kernel semantics:
@@ -111,3 +115,20 @@
                     (not (> (+ Y2 H2) Y1)))))
         [verdict 1]
         [verdict 0]))
+
+\\ ---- 7. Off-Screen Viewport AABB Culling (1 = visible, 0 = culled) ----
+
+(define ce.cull
+  VX VY VW VH X Y W H ->
+    (if (or (< (+ X W) VX)
+            (or (> X (+ VX VW))
+                (or (< (+ Y H) VY)
+                    (> Y (+ VY VH)))))
+        [verdict 0]
+        [verdict 1]))
+
+\\ ---- 8. Batch Translation with Optional Grid Snap ----
+
+(define ce.translate
+  X Y DX DY Grid ->
+    (ce.snap (+ X DX) (+ Y DY) Grid))

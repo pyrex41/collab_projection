@@ -124,4 +124,16 @@ export class CanvasWasmEngine {
     const [, ok] = this._step('disjoint', [a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h]);
     return ok === 1;
   }
+
+  /** Off-screen viewport AABB culling in Futamura-compiled WASM (true = visible) */
+  cull(vp, box) {
+    const [, ok] = this._step('cull', [vp.x, vp.y, vp.w, vp.h, box.x, box.y, box.w, box.h]);
+    return ok === 1;
+  }
+
+  /** Batch translation with optional grid snap in Futamura-compiled WASM */
+  translate(x, y, dx, dy, grid = 0) {
+    const [, ox, oy] = this._step('translate', [x, y, dx, dy, grid]);
+    return { x: ox, y: oy };
+  }
 }

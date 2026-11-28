@@ -83,4 +83,14 @@ export class BrowserWasmEngine {
     const [, x, y, ow, oh] = this._step('autolayout', [dir, startX, startY, index, gap, w, h]);
     return { x, y, w: ow, h: oh };
   }
+
+  cull(vp, box) {
+    const [, ok] = this._step('cull', [vp.x, vp.y, vp.w, vp.h, box.x, box.y, box.w, box.h]);
+    return ok === 1;
+  }
+
+  translate(x, y, dx, dy, grid = 0) {
+    const [, ox, oy] = this._step('translate', [x, y, dx, dy, grid]);
+    return { x: ox, y: oy };
+  }
 }

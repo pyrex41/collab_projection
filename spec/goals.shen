@@ -152,6 +152,25 @@
       (passed doc_readme_architecture)
       (passed doc_ai_dev_log);)
 
+\\ ---- Section 7: 10k+ Scale, Off-Screen Culling & Batch Move Performance ----
+
+(defprolog goal_scale_10k
+  <-- (metric_gte perf_10k_objects 10000)
+      (metric_lte perf_culling_ms 5)
+      (metric_gte perf_culling_ratio_pct 90)
+      (metric_lte perf_batch_move_2k_ms 100)
+      (passed canvas_engine_culling_wasm);)
+
+\\ ---- Section 8: Hardened 2-Node Replicated CRDT & NixOS Machine Tests ----
+
+(defprolog goal_crdt_hardened
+  <-- (passed crdt_replica_compiled_wasm)
+      (passed crdt_replica_refinement_verified)
+      (passed crdt_2node_convergence_verified)
+      (passed crdt_algebraic_laws_verified)
+      (passed crdt_mutants_killed)
+      (passed flake_nix_evaluated);)
+
 \\ ---- Master Completeness Goal ----
 
 (defprolog all_goals_satisfied
@@ -161,7 +180,9 @@
       (goal_canvas_and_performance)
       (goal_advanced_features)
       (goal_ai_agent)
-      (goal_submission);)
+      (goal_submission)
+      (goal_scale_10k)
+      (goal_crdt_hardened);)
 
 \\ ============================================================================
 \\ Declarative Geometric Layout Constraints in Prolog (for AI Layout Verification)
@@ -260,6 +281,10 @@
                (/. X (prolog? (goal_ai_agent))))
           G7 (check-goal "Auth, Security & Documentation"
                (/. X (prolog? (goal_submission))))
+          G8 (check-goal "10k+ Scale, Off-Screen Culling & Batch Move (2k+)"
+               (/. X (prolog? (goal_scale_10k))))
+          G9 (check-goal "Hardened 2-Node CRDT & Nix Flake/VM Tests"
+               (/. X (prolog? (goal_crdt_hardened))))
           All (prolog? (all_goals_satisfied))
        (do
          (if (not G1)
@@ -292,6 +317,14 @@
              true)
          (if (not G7)
              (show-missing-list [auth_protected_routes doc_readme_architecture doc_ai_dev_log])
+             true)
+         (if (not G8)
+             (show-missing-list [canvas_engine_culling_wasm])
+             true)
+         (if (not G9)
+             (show-missing-list [crdt_replica_compiled_wasm crdt_replica_refinement_verified
+                                 crdt_2node_convergence_verified crdt_algebraic_laws_verified
+                                 crdt_mutants_killed flake_nix_evaluated])
              true)
          (output "~%OVERALL PROLOG BACKPRESSURE GATE: ~A~%" (if All "SATISFIED" "UNSATISFIED"))
          (if All true (simple-error "Backpressure gate unsatisfied")))))

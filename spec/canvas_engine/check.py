@@ -50,6 +50,14 @@ TEST_CASES = [
     # Disjointness
     (("disjoint", 0, 0, 100, 50, 100, 0, 100, 50), ("verdict", 1)),
     (("disjoint", 0, 0, 100, 50, 50, 25, 100, 50), ("verdict", 0)),
+    # Off-screen viewport AABB culling (1=visible, 0=culled)
+    (("cull", 0, 0, 1280, 800, 100, 100, 80, 60), ("verdict", 1)),
+    (("cull", 0, 0, 1280, 800, 5000, 5000, 80, 60), ("verdict", 0)),
+    (("cull", 0, 0, 1280, 800, -200, 100, 80, 60), ("verdict", 0)),
+    (("cull", 0, 0, 1280, 800, -40, 100, 80, 60), ("verdict", 1)),
+    # Batch translation with optional snap
+    (("translate", 100, 200, 35, -15, 0), ("point", 135, 185)),
+    (("translate", 100, 200, 35, -15, 20), ("point", 140, 180)),
 ]
 
 
@@ -100,6 +108,7 @@ def main():
         check_shen_refinement(HERE / "spec.shen")
         print(f"[canvas_engine] Verified {len(TEST_CASES)} test cases: shen-jit == native == WASM")
         evidence["canvas_engine_refinement_verified"] = True
+        evidence["canvas_engine_culling_wasm"] = True
 
     (EVIDENCE_DIR / "canvas_engine.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print(f"[canvas_engine] Wrote evidence to {EVIDENCE_DIR / 'canvas_engine.json'}")

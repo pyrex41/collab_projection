@@ -265,18 +265,44 @@ export async function createServer({
       }
 
       if (msg.type === 'op' || msg.type === 'batch') {
-        const ops = msg.type === 'batch' ? (msg.ops || []) : [msg.op];
-        const deltas = [];
-        const results = [];
-        for (const op of ops) {
-          const r = store.applyOp(roomId, { ...op, actor: user.actorNum }, user.displayName);
-          results.push({ id: op.id, outcome: r.outcome });
-          if (r.outcome === 'applied' && r.object) deltas.push(r.object);
-        }
+        const ops = (msg.type === 'batch' ? (msg.ops || []) : [msg.op]).map((op) => ({
+          ...op, actor: user.actorNum,
+        }));
+        const { deltas, results } = ops.length > 1
+          ? store.applyBatch(roomId, ops, user.displayName)
+          : (() => {
+              const r = store.applyOp(roomId, ops[0], user.displayName);
+              return {
+                deltas: r.outcome === 'applied' && r.object ? [r.object] : [],
+                results: [{ id: ops[0]?.id, outcome: r.outcome }],
+              };
+            })();
         if (deltas.length > 0) {
           broadcast(roomId, { type: 'state_delta', objects: deltas, sentAt: msg.sentAt || Date.now() });
         }
         ws.send(JSON.stringify({ type: 'op_ack', reqId: msg.reqId, results }));
+        return;
+      }
+
+      if (msg.type === 'batch_translate') {
+        const deltas = store.batchTranslate(
+          roomId, msg.ids || [], Number(msg.dx || 0), Number(msg.dy || 0),
+          Number(msg.grid || 0), Number(msg.ts || Date.now()), user.actorNum, user.displayName
+        );
+        if (deltas.length > 0) {
+          broadcast(roomId, {
+            type: 'batch_translated',
+            ids: deltas.map((d) => d.id),
+            dx: Number(msg.dx || 0),
+            dy: Number(msg.dy || 0),
+            grid: Number(msg.grid || 0),
+            ts: Number(msg.ts || Date.now()),
+            actor: user.actorNum,
+            lastEditor: user.displayName,
+            sentAt: msg.sentAt || Date.now(),
+          });
+        }
+        ws.send(JSON.stringify({ type: 'op_ack', reqId: msg.reqId, count: deltas.length }));
         return;
       }
 

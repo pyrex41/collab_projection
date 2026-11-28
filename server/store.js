@@ -67,6 +67,28 @@ export class CollabStore {
         created_at INTEGER NOT NULL
       );
     `);
+
+    // Pre-prepared statements for high-throughput 10k+ object & batch operations
+    this._stmtGetObj = this.db.prepare('SELECT * FROM objects WHERE room_id = ? AND id = ?');
+    this._stmtDelObj = this.db.prepare(`
+      UPDATE objects
+      SET status = 'deleted', ts = ?, actor = ?, last_editor = ?, updated_at = ?
+      WHERE room_id = ? AND id = ?
+    `);
+    this._stmtUpsertObj = this.db.prepare(`
+      INSERT INTO objects (room_id, id, status, ts, actor, last_editor, z_index, type, props_json, updated_at)
+      VALUES (?, ?, 'live', ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(room_id, id) DO UPDATE SET
+        status = 'live',
+        ts = excluded.ts,
+        actor = excluded.actor,
+        last_editor = excluded.last_editor,
+        z_index = excluded.z_index,
+        type = excluded.type,
+        props_json = excluded.props_json,
+        updated_at = excluded.updated_at
+    `);
+    this._stmtMaxZ = this.db.prepare('SELECT COALESCE(MAX(z_index), 0) AS m FROM objects WHERE room_id = ?');
   }
 
   close() {
@@ -158,9 +180,7 @@ export class CollabStore {
   applyOp(roomId, op, editorName) {
     const { kind, id, ts, actor } = op;
     if (!id || !kind) return { outcome: 'invalid' };
-    const existing = this.db
-      .prepare('SELECT * FROM objects WHERE room_id = ? AND id = ?')
-      .get(roomId, id);
+    const existing = this._stmtGetObj.get(roomId, id);
 
     const curStatus = existing ? existing.status : 'free';
     const curTs = existing ? Number(existing.ts) : 0;
@@ -182,11 +202,7 @@ export class CollabStore {
 
     const now = Date.now();
     if (decision.status === 'deleted') {
-      this.db.prepare(`
-        UPDATE objects
-        SET status = 'deleted', ts = ?, actor = ?, last_editor = ?, updated_at = ?
-        WHERE room_id = ? AND id = ?
-      `).run(decision.ts, decision.actor, editorName, now, roomId, id);
+      this._stmtDelObj.run(decision.ts, decision.actor, editorName, now, roomId, id);
       return {
         outcome: 'applied',
         object: { id, status: 'deleted', ts: decision.ts, actor: decision.actor, lastEditor: editorName },
@@ -201,19 +217,7 @@ export class CollabStore {
       ? Number(op.zIndex)
       : (existing ? Number(existing.z_index) : this._nextZIndex(roomId));
 
-    this.db.prepare(`
-      INSERT INTO objects (room_id, id, status, ts, actor, last_editor, z_index, type, props_json, updated_at)
-      VALUES (?, ?, 'live', ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(room_id, id) DO UPDATE SET
-        status = 'live',
-        ts = excluded.ts,
-        actor = excluded.actor,
-        last_editor = excluded.last_editor,
-        z_index = excluded.z_index,
-        type = excluded.type,
-        props_json = excluded.props_json,
-        updated_at = excluded.updated_at
-    `).run(roomId, id, decision.ts, decision.actor, editorName, zIndex, type, JSON.stringify(mergedProps), now);
+    this._stmtUpsertObj.run(roomId, id, decision.ts, decision.actor, editorName, zIndex, type, JSON.stringify(mergedProps), now);
 
     return {
       outcome: 'applied',
@@ -231,8 +235,66 @@ export class CollabStore {
     };
   }
 
+  /** Atomic high-throughput batch commit (handles 10k+ inserts / 2k+ moves in one WAL tx) */
+  applyBatch(roomId, ops, editorName) {
+    const deltas = [];
+    const results = [];
+    let nextZ = this._nextZIndex(roomId);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const op of ops) {
+        const withZ = op.zIndex === undefined && op.kind !== 'delete' ? { ...op, zIndex: nextZ++ } : op;
+        const r = this.applyOp(roomId, withZ, editorName);
+        results.push({ id: op.id, outcome: r.outcome });
+        if (r.outcome === 'applied' && r.object) deltas.push(r.object);
+      }
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+    return { deltas, results };
+  }
+
+  /** Batch-translate thousands of objects in one SQLite tx via Futamura-compiled WASM */
+  batchTranslate(roomId, ids, dx, dy, grid, ts, actorNum, editorName) {
+    const deltas = [];
+    const now = Date.now();
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const existing = this._stmtGetObj.get(roomId, id);
+        if (!existing || existing.status !== 'live') continue;
+        const decision = this.wasm.lwwDecide(
+          existing.status, Number(existing.ts), Number(existing.actor),
+          'upsert', Number(ts), Number(actorNum)
+        );
+        if (decision.outcome !== 'applied') continue;
+        const props = JSON.parse(existing.props_json);
+        const pt = this.wasm.translate(props.x || 0, props.y || 0, dx, dy, grid || 0);
+        props.x = pt.x;
+        props.y = pt.y;
+        this._stmtUpsertObj.run(
+          roomId, id, decision.ts, decision.actor, editorName,
+          Number(existing.z_index), existing.type, JSON.stringify(props), now
+        );
+        deltas.push({
+          id, status: 'live', ts: decision.ts, actor: decision.actor,
+          lastEditor: editorName, zIndex: Number(existing.z_index),
+          type: existing.type, props, updatedAt: now,
+        });
+      }
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+    return deltas;
+  }
+
   _nextZIndex(roomId) {
-    const r = this.db.prepare('SELECT COALESCE(MAX(z_index), 0) AS m FROM objects WHERE room_id = ?').get(roomId);
+    const r = this._stmtMaxZ.get(roomId);
     return Number(r.m) + 1;
   }
 

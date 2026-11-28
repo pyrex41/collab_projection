@@ -11,6 +11,8 @@ const state = {
   tool: 'select',
   snapGrid: 20,
   objects: new Map(), // id -> object (includes live & deleted tombstones)
+  spatialGrid: new Map(), // "cx,cy" -> Set<id> for O(1) viewport culling at 10k+ objects
+  liveCache: null,
   comments: [],
   versions: [],
   presence: [],
@@ -34,10 +36,63 @@ function nextTs() {
   return state.clock;
 }
 
+const CELL_SIZE = 256;
+
+function rebuildSpatialIndex() {
+  state.spatialGrid.clear();
+  const live = [];
+  for (const o of state.objects.values()) {
+    if (o.status !== 'live') continue;
+    live.push(o);
+    const p = o.props;
+    const x0 = Math.floor(p.x / CELL_SIZE);
+    const y0 = Math.floor(p.y / CELL_SIZE);
+    const x1 = Math.floor((p.x + (p.w || 0)) / CELL_SIZE);
+    const y1 = Math.floor((p.y + (p.h || 0)) / CELL_SIZE);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        const key = `${cx},${cy}`;
+        let bucket = state.spatialGrid.get(key);
+        if (!bucket) { bucket = []; state.spatialGrid.set(key, bucket); }
+        bucket.push(o);
+      }
+    }
+  }
+  live.sort((a, b) => (a.zIndex - b.zIndex) || a.id.localeCompare(b.id));
+  state.liveCache = live;
+}
+
 function liveObjects() {
-  return [...state.objects.values()]
-    .filter((o) => o.status === 'live')
-    .sort((a, b) => (a.zIndex - b.zIndex) || a.id.localeCompare(b.id));
+  if (!state.liveCache) rebuildSpatialIndex();
+  return state.liveCache;
+}
+
+function visibleObjects(vp) {
+  if (!state.liveCache) rebuildSpatialIndex();
+  const seen = new Set();
+  const out = [];
+  const x0 = Math.floor(vp.x / CELL_SIZE);
+  const y0 = Math.floor(vp.y / CELL_SIZE);
+  const x1 = Math.floor((vp.x + vp.w) / CELL_SIZE);
+  const y1 = Math.floor((vp.y + vp.h) / CELL_SIZE);
+  for (let cx = x0; cx <= x1; cx++) {
+    for (let cy = y0; cy <= y1; cy++) {
+      const bucket = state.spatialGrid.get(`${cx},${cy}`);
+      if (!bucket) continue;
+      for (let i = 0; i < bucket.length; i++) {
+        const o = bucket[i];
+        if (seen.has(o.id)) continue;
+        seen.add(o.id);
+        const p = o.props;
+        // Exact AABB viewport culling delegated to Futamura-compiled WASM!
+        if (!state.wasm || state.wasm.cull(vp, { x: p.x, y: p.y, w: p.w || 0, h: p.h || 0 })) {
+          out.push(o);
+        }
+      }
+    }
+  }
+  out.sort((a, b) => (a.zIndex - b.zIndex) || a.id.localeCompare(b.id));
+  return out;
 }
 
 function screenToWorld(sx, sy) {
@@ -88,6 +143,7 @@ function applyLocalAndSend(ops, recordUndo = true) {
     state.offlineQueue.push(msg);
     updateConnStatus('offline');
   }
+  state.liveCache = null;
   refreshPanels();
 }
 
@@ -102,6 +158,7 @@ function mergeRemoteObjects(objs) {
       state.objects.set(obj.id, obj);
     }
   }
+  state.liveCache = null;
   refreshPanels();
 }
 
@@ -140,10 +197,21 @@ function connectWS() {
       for (const o of msg.objects) state.objects.set(o.id, o);
       if (msg.comments) state.comments = msg.comments;
       if (msg.versions) state.versions = msg.versions;
+      state.liveCache = null;
       refreshPanels();
     } else if (msg.type === 'state_delta') {
       mergeRemoteObjects(msg.objects);
       if (msg.summary) document.getElementById('ai-feedback').textContent = msg.summary;
+    } else if (msg.type === 'batch_translated') {
+      for (const id of msg.ids || []) {
+        const o = state.objects.get(id);
+        if (!o || o.status !== 'live') continue;
+        const pt = state.wasm.translate(o.props.x, o.props.y, msg.dx, msg.dy, msg.grid || 0);
+        o.props.x = pt.x; o.props.y = pt.y;
+        o.ts = msg.ts; o.actor = msg.actor; o.lastEditor = msg.lastEditor;
+      }
+      state.liveCache = null;
+      refreshPanels();
     } else if (msg.type === 'cursor') {
       state.cursors.set(msg.userId, msg);
     } else if (msg.type === 'presence') {
@@ -194,8 +262,10 @@ function render() {
   }
   ctx.stroke();
 
-  // Render live objects
-  for (const obj of liveObjects()) {
+  // Render only viewport-visible objects (Spatial Hash Grid + WASM AABB culling)
+  const vp = { x: left, y: top, w: right - left, h: bottom - top };
+  const visible = visibleObjects(vp);
+  for (const obj of visible) {
     const p = obj.props;
     const cx = p.x + p.w / 2;
     const cy = p.y + p.h / 2;

@@ -6,8 +6,10 @@
   "scripts": {
     "start": "node server/index.js",
     "verify:sync": "nix develop /Users/reuben/projects/semantic-co-design -c python3 spec/sync_kernel/check.py",
+    "verify:crdt": "nix develop /Users/reuben/projects/semantic-co-design -c python3 spec/crdt_replica/check.py",
     "verify:canvas": "nix develop /Users/reuben/projects/semantic-co-design -c python3 spec/canvas_engine/check.py",
     "verify:e2e": "node tests/verify_all.mjs",
+    "verify:perf10k": "node tests/perf_10k.mjs",
     "backpressure": "python3 scripts/backpressure.py"
   },
   "dependencies": {

@@ -1,0 +1,34 @@
+{
+  "name": "crdt_replica",
+  "spec": "spec.shen",
+  "step": "crdt.step",
+  "init": "crdt.init",
+  "symbols": ["free", "live", "deleted"],
+  "state": [
+    "num",
+    "num",
+    ["sym", "num", "num", "num"],
+    "num"
+  ],
+  "events": {
+    "restart": {"role": "restart"},
+    "upsert":  {"role": "request", "fields": ["num", "num", "num", "num"]},
+    "del":     {"role": "request", "fields": ["num", "num", "num"]},
+    "heal":    {"role": "request"},
+    "recv":    {"role": "recv", "fields": ["num", "sym", "num", "num", "num"]},
+    "written": {"role": "disk-ack", "fields": ["num"]},
+    "loaded":  {"role": "disk-read-result", "fields": ["num", "num", "num", "sym", "num", "num", "num"]}
+  },
+  "effects": {
+    "read":   {"role": "disk-read", "fields": ["num", "num"]},
+    "write":  {"role": "disk-write", "fields": ["num", "num", "sym", "num", "num", "num"]},
+    "gossip": {"role": "send", "deliver": "recv", "fields": ["num", "sym", "num", "num", "num"]},
+    "reply":  {"role": "output", "fields": ["num", "sym", "num", "num", "num"]}
+  },
+  "max_effects": 3,
+  "invariants": {
+    "file": "invariants.shen",
+    "state": [],
+    "trace": ["inv.tombstone-never-resurrects", "inv.lattice-monotonic", "inv.converges-after-heal"]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "perf_10k_objects": 10500,
+  "perf_culling_ms": 0.31,
+  "perf_culling_ratio_pct": 99.3,
+  "perf_batch_move_2k_ms": 26.57
+}

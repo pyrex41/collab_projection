@@ -1,0 +1,7 @@
+{
+  "crdt_replica_compiled_wasm": true,
+  "crdt_algebraic_laws_verified": true,
+  "crdt_replica_refinement_verified": true,
+  "crdt_2node_convergence_verified": true,
+  "crdt_mutants_killed": true
+}

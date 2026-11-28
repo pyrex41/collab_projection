@@ -17,7 +17,9 @@
     "align":      {"role": "request", "fields": ["sym", "num", "num", "num", "num", "num", "num", "num", "num"]},
     "autolayout": {"role": "request", "fields": ["sym", "num", "num", "num", "num", "num", "num"]},
     "grid":       {"role": "request", "fields": ["num", "num", "num", "num", "num", "num", "num"]},
-    "disjoint":   {"role": "request", "fields": ["num", "num", "num", "num", "num", "num", "num", "num"]}
+    "disjoint":   {"role": "request", "fields": ["num", "num", "num", "num", "num", "num", "num", "num"]},
+    "cull":       {"role": "request", "fields": ["num", "num", "num", "num", "num", "num", "num", "num"]},
+    "translate":  {"role": "request", "fields": ["num", "num", "num", "num", "num"]}
   },
   "effects": {
     "decision": {"role": "output", "fields": ["sym", "sym", "num", "num"]},

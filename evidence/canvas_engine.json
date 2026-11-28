@@ -1,4 +1,5 @@
 {
   "canvas_engine_compiled_wasm": true,
-  "canvas_engine_refinement_verified": true
+  "canvas_engine_refinement_verified": true,
+  "canvas_engine_culling_wasm": true
 }
