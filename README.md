@@ -5,6 +5,7 @@ A real-time multiplayer collaborative design canvas and AI Canvas Agent built in
 ## Live Demo & Screenshots
 
 - **30-Second Video Demo**: [`demo/demo.mp4`](demo/demo.mp4) (captured live against local Chrome via `rodney` CLI + concurrent WebSocket peer `Bob (Peer)` + `ffmpeg`, reproducible via `node scripts/capture_demo.mjs`).
+- **Performance Deep-Dive & Comparison vs `pyrex41/ph-beam`**: [`ANALYSIS.md`](ANALYSIS.md).
 
 | Auth & Futamura WASM Ready | Multiplayer Cursor + AI Login Form |
 |---|---|
