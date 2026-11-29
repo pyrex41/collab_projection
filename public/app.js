@@ -584,12 +584,14 @@ function renderPresence() {
 function refreshPanels() {
   const list = liveObjects();
   document.getElementById('layer-count').textContent = list.length;
-  document.getElementById('layers-list').innerHTML = [...list].reverse().map((o) => `
+  const shown = [...list].reverse().slice(0, 80);
+  const more = list.length > 80 ? `<div style="font-size:11px;color:#94a3b8;padding:4px 8px;">… +${list.length - 80} more objects (WASM culled)</div>` : '';
+  document.getElementById('layers-list').innerHTML = shown.map((o) => `
     <div class="layer-item ${state.selectedIds.has(o.id) ? 'selected' : ''}" data-id="${o.id}">
       <span>${o.type} ${o.props.label || o.props.text || o.id.slice(0, 8)}</span>
       <span style="color:#94a3b8;font-size:10px;">z:${o.zIndex}</span>
     </div>
-  `).join('');
+  `).join('') + more;
   document.querySelectorAll('.layer-item').forEach((el) => {
     el.onclick = () => { state.selectedIds = new Set([el.dataset.id]); refreshPanels(); };
   });

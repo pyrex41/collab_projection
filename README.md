@@ -2,6 +2,22 @@
 
 A real-time multiplayer collaborative design canvas and AI Canvas Agent built in **two turns** using **Semantic Futamura Projection** (`semantic-co-design`), **declarative Shen Prolog backpressure** (`tizoc/shen-jit v0.13`), **Maude** exhaustive model checking, **Hegel** property-based falsification, and **Nix flakes + NixOS VM machine tests**.
 
+## Live Demo & Screenshots
+
+- **30-Second Video Demo**: [`demo/demo.mp4`](demo/demo.mp4) (captured live against local Chrome via `rodney` CLI + concurrent WebSocket peer `Bob (Peer)` + `ffmpeg`, reproducible via `node scripts/capture_demo.mjs`).
+
+| Auth & Futamura WASM Ready | Multiplayer Cursor + AI Login Form |
+|---|---|
+| ![Login](demo/01_login.png) | ![AI Login Form](demo/02_ai_login_form.png) |
+
+| AI Navbar, 3x3 Grid & Peer Shape | Inspector, Comments & Version History |
+|---|---|
+| ![AI Navbar and Grid](demo/03_ai_navbar_and_grid.png) | ![Multiplayer and Comments](demo/04_multiplayer_and_comments.png) |
+
+| 10,018 Objects Live with WASM Off-Screen Culling |
+|---|
+| ![10k+ Objects Culled](demo/05_scale_10k_culled.png) |
+
 ## Architecture Overview
 
 Instead of hand-writing conflict resolution, replication, and layout/culling math in JavaScript, the core behavioral semantics are authored once in **pure Shen**, formally verified, and specialized via the **First Futamura Projection** (`semantic-co-design/tool/pe.py` + `tool/wasm.py`) into **import-free WebAssembly modules** executed identically by both the collaborative server and the browser client:
